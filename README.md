@@ -1,10 +1,10 @@
-**EEG-Based ADHD Classification Using Graph Convolutional Networks (GCN)**
+# EEG-Based ADHD Classification Using Graph Convolutional Networks (GCN)
 
 A graph-based deep-learning project for classifying ADHD and Control participants using EEG functional connectivity matrices calculated with the weighted Phase Lag Index (wPLI).
 
 This project investigates the use of Graph Convolutional Networks (GCNs) for distinguishing ADHD participants from healthy controls based on EEG connectivity information.
 
-**Project Overview**
+## Project Overview
 
 The main objective of this project is to develop a graph-based classification pipeline using wPLI connectivity matrices.
 
@@ -28,7 +28,7 @@ Dataset summary:
 | Undirected connections | 171 |
 | Directed edge entries | 342 |
 
-**Dataset**
+## Dataset
 
 The dataset contains EEG connectivity matrices for ADHD and Control participants.
 
@@ -47,7 +47,7 @@ DOI: [10.21227/RZFH-ZN36](https://doi.org/10.21227/RZFH-ZN36)
 
 The public repository does not include participant-level EEG recordings or individual connectivity matrices. Please obtain the data from the original source and follow its access and usage conditions.
 
-**Data Representation**
+## Data Representation
 
 Each participant is represented by a 19 × 19 wPLI connectivity matrix.
 
@@ -67,7 +67,7 @@ The reported wPLI values range approximately from 0.0810 to 0.5676.
 
 The connectivity matrices represent functional connectivity rather than causal relationships between brain regions.
 
-**Graph Construction**
+## Graph Construction
 
 Each connectivity matrix is converted into a graph using PyTorch Geometric.
 
@@ -81,7 +81,7 @@ Graph properties:
 
 The node feature matrix is derived from the original connectivity matrix. Therefore, connectivity information is represented in both node features and edge weights.
 
-**GCN Architecture**
+## GCN Architecture
 
 The classification model consists of two graph convolutional layers followed by global mean pooling and a fully connected classification layer.
 
@@ -96,7 +96,7 @@ Architecture:
 
 The model uses edge weights during graph convolution.
 
-**Training Configuration**
+## Training Configuration
 
 | Parameter | Value |
 |---|---|
@@ -114,9 +114,9 @@ A 5-fold Stratified Cross-Validation strategy is used to evaluate the model.
 
 Each fold uses a newly initialized model. Predictions from the held-out folds are combined to obtain out-of-fold (OOF) predictions for all participants.
 
-**Model Evaluation**
+## Model Evaluation
 
-The following metrics are used:
+The model is evaluated using the following metrics:
 
 - Accuracy
 - Precision
@@ -125,7 +125,9 @@ The following metrics are used:
 - ROC-AUC
 - Confusion Matrix
 
-The combined out-of-fold results are:
+### Combined Out-of-Fold Results
+
+The predictions from all five held-out folds are combined to calculate the overall out-of-fold (OOF) performance across all 121 participants.
 
 | Metric | Score |
 |---|---:|
@@ -142,9 +144,23 @@ Confusion Matrix:
 | Actual Control | 30 | 30 |
 | Actual ADHD | 14 | 47 |
 
+### Fold-Level Results
+
+The following table reports the mean and standard deviation of the evaluation metrics across the five individual folds.
+
+| Metric | Mean ± Std |
+|---|---:|
+| Accuracy | 0.6357 ± 0.0929 |
+| Precision | 0.6250 ± 0.0954 |
+| Recall | 0.7705 ± 0.1600 |
+| F1-score | 0.6789 ± 0.0728 |
+| ROC-AUC | 0.7268 ± 0.1120 |
+
+The OOF metrics and fold-level averages are calculated using different aggregation methods and should be interpreted separately.
+
 These results are experimental and should be interpreted in the context of the dataset size and evaluation strategy.
 
-**Project Structure**
+## Project Structure
 
 ```text
 EEG-ADHD-Classification-GCN/
@@ -168,7 +184,7 @@ EEG-ADHD-Classification-GCN/
 └── README.md
 ```
 
-**Requirements**
+## Requirements
 
 The project uses Python and the following main libraries:
 
@@ -188,7 +204,7 @@ pip install -r requirements.txt
 
 PyTorch and PyTorch Geometric installation commands may depend on the operating system and the installed Python and PyTorch versions. Please follow the official installation instructions when necessary.
 
-**Reproducing the Results**
+## Reproducing the Results
 
 After obtaining the dataset from its original source, organize the files as follows:
 
@@ -253,20 +269,23 @@ Run the scripts from the project root directory in the following order:
 
 Generated datasets, graph objects, evaluation results, and figures are saved in the results directory.
 
-**Limitations**
+## Limitations
 
 This project has several limitations:
 
 - The dataset contains a relatively small number of participants.
 - Evaluation is based on 5-fold cross-validation; no independent external test set is used.
+- A separate validation set is not used for model selection or hyperparameter tuning.
+- The number of training epochs is fixed at 100 for every fold and is not selected through validation-based early stopping.
 - The model results should not be interpreted as evidence of clinical diagnostic performance.
 - wPLI measures functional connectivity and does not establish causal relationships.
+- Connectivity information is represented in both node features and edge weights, which may influence how the GCN processes the input data.
 - The original raw EEG preprocessing and wPLI calculation pipeline was not available as part of this project.
 - Detailed electrode labels and some acquisition metadata require confirmation from the original dataset documentation.
 
 The sampling frequency of 128 Hz is reported as cohort-level metadata and is not inferred from the wPLI matrices themselves.
 
-**Future Work**
+## Future Work
 
 Potential directions for further development include:
 
@@ -277,13 +296,14 @@ Potential directions for further development include:
 - Performing hyperparameter optimization.
 - Exploring explainable AI methods for graph-based EEG analysis.
 - Evaluating the models on independent datasets.
+- Investigating alternative graph representations to assess the effect of using connectivity information in both node features and edge weights.
 
-**Acknowledgment**
+## Acknowledgment
 
 The original EEG dataset is credited to Ali Motie Nasrabadi, Armin Allahverdy, Mehdi Samavati, and Mohammad Reza Mohammadi.
 
 Dataset: [EEG data for ADHD / Control children](https://doi.org/10.21227/RZFH-ZN36)
 
-**Disclaimer**
+## Disclaimer
 
 This project is intended for research and educational purposes only. It is not a clinically validated diagnostic system and should not be used for medical decision-making.
