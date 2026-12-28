@@ -1,1 +1,6 @@
-
+Experiment,Fold,Accuracy,Precision,Recall,F1,ROC-AUC,TN,FP,FN,TP
+Edge Weights Only,1,0.48,0.0,0.0,0.0,0.7307692307692307,12,0,13,0
+Edge Weights Only,2,0.5,0.0,0.0,0.0,0.5,12,0,12,0
+Edge Weights Only,3,0.5,0.5,1.0,0.6666666666666666,0.5,0,12,0,12
+Edge Weights Only,4,0.5,0.5,1.0,0.6666666666666666,0.7430555555555555,0,12,0,12
+Edge Weights Only,5,0.5,0.5,1.0,0.6666666666666666,0.5,0,12,0,12
