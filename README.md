@@ -146,7 +146,8 @@ These results are experimental and should be interpreted in the context of the d
 
 **Project Structure**
 
-    EEG-ADHD-Classification-GCN/
+```text
+EEG-ADHD-Classification-GCN/
 │
 ├── data/
 │   └── README.md
@@ -165,6 +166,7 @@ These results are experimental and should be interpreted in the context of the d
 ├── .gitignore
 ├── requirements.txt
 └── README.md
+```
 
 **Requirements**
 
@@ -180,7 +182,9 @@ The project uses Python and the following main libraries:
 
 Install the required packages:
 
-    pip install -r requirements.txt
+```bash
+pip install -r requirements.txt
+```
 
 PyTorch and PyTorch Geometric installation commands may depend on the operating system and the installed Python and PyTorch versions. Please follow the official installation instructions when necessary.
 
@@ -188,16 +192,18 @@ PyTorch and PyTorch Geometric installation commands may depend on the operating 
 
 After obtaining the dataset from its original source, organize the files as follows:
 
-    data/
-    ├── ADHD/
-    │   ├── subject_1.mat
-    │   ├── subject_2.mat
-    │   └── ...
-    │
-    └── Control/
-        ├── subject_1.mat
-        ├── subject_2.mat
-        └── ...
+```text
+data/
+├── ADHD/
+│   ├── subject_1.mat
+│   ├── subject_2.mat
+│   └── ...
+│
+└── Control/
+    ├── subject_1.mat
+    ├── subject_2.mat
+    └── ...
+```
 
 The filenames above are illustrative.
 
@@ -205,31 +211,45 @@ Run the scripts from the project root directory in the following order:
 
 1. Inspect the dataset:
 
-       python src/inspect_data.py
+   ```bash
+   python src/inspect_data.py
+   ```
 
 2. Prepare the dataset:
 
-       python src/prepare_dataset.py
+   ```bash
+   python src/prepare_dataset.py
+   ```
 
 3. Construct graph representations:
 
-       python src/train_gnn.py
+   ```bash
+   python src/train_gnn.py
+   ```
 
 4. Train and evaluate the GCN model using out-of-fold predictions:
 
-       python src/model_gnn.py
+   ```bash
+   python src/model_gnn.py
+   ```
 
 5. Calculate fold-level evaluation metrics:
 
-       python src/model_gnn_fold_metrics.py
+   ```bash
+   python src/model_gnn_fold_metrics.py
+   ```
 
 6. Generate the confusion matrix and ROC curve:
 
-       python src/plot_gcn_results.py
+   ```bash
+   python src/plot_gcn_results.py
+   ```
 
 7. Generate the fold-level performance plot:
 
-       python src/plot_gcn_fold_performance.py
+   ```bash
+   python src/plot_gnn_results.py
+   ```
 
 Generated datasets, graph objects, evaluation results, and figures are saved in the results directory.
 
