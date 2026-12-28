@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.Python
+.venv/
+venv/
+env/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Raw participant-level dataset files (do not publish)
+data/ADHD/
+data/Control/
+*.mat
+
+# Subject-level and intermediate arrays / graph objects
+results/*.npy
+results/*.pt
+
+# Local training artifacts
+*.log
