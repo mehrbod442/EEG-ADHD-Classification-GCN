@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 import numpy as np
@@ -17,15 +18,35 @@ from sklearn.metrics import (
     classification_report
 )
 
-Path("results").mkdir(exist_ok=True)
+
+results_dir = Path("results")
+graph_path = results_dir / "eeg_graphs.pt"
+
+if not graph_path.exists():
+    raise FileNotFoundError("eeg_graphs.pt not found. Run train_gnn.py first.")
 
 graphs = torch.load(
-    "results/eeg_graphs.pt",
+    graph_path,
     map_location="cpu",
     weights_only=False
 )
 
+if len(graphs) == 0:
+    raise ValueError("No graphs found.")
+
 labels = np.array([graph.y.item() for graph in graphs])
+
+if len(np.unique(labels)) != 2:
+    raise ValueError("The dataset must contain two classes.")
+
+if np.min(np.bincount(labels)) < 5:
+    raise ValueError("Each class must contain at least 5 samples.")
+
+if not all(graph.x.shape == (19, 19) for graph in graphs):
+    raise ValueError("Invalid node feature dimensions.")
+
+if not all(graph.edge_index.shape == (2, 342) for graph in graphs):
+    raise ValueError("Invalid edge index dimensions.")
 
 
 class EEG_GCN(torch.nn.Module):
@@ -57,6 +78,7 @@ probabilities = np.zeros(len(labels), dtype=float)
 for fold, (train_idx, test_idx) in enumerate(
     cv.split(np.zeros(len(labels)), labels), start=1
 ):
+
     print(f"\n========== FOLD {fold} ==========")
 
     torch.manual_seed(42 + fold)
@@ -70,6 +92,7 @@ for fold, (train_idx, test_idx) in enumerate(
         batch_size=16,
         shuffle=True
     )
+
     test_loader = DataLoader(
         test_graphs,
         batch_size=16,
@@ -77,6 +100,7 @@ for fold, (train_idx, test_idx) in enumerate(
     )
 
     model = EEG_GCN()
+
     optimizer = torch.optim.Adam(
         model.parameters(),
         lr=0.005,
@@ -84,34 +108,48 @@ for fold, (train_idx, test_idx) in enumerate(
     )
 
     for epoch in range(100):
+
         model.train()
+
         for batch in train_loader:
+
             optimizer.zero_grad()
+
             output = model(
                 batch.x,
                 batch.edge_index,
                 batch.edge_attr,
                 batch.batch
             )
-            loss = F.cross_entropy(output, batch.y.view(-1))
+
+            loss = F.cross_entropy(
+                output,
+                batch.y.view(-1)
+            )
+
             loss.backward()
             optimizer.step()
 
     model.eval()
+
     fold_predictions = []
     fold_probabilities = []
 
     with torch.no_grad():
+
         for batch in test_loader:
+
             output = model(
                 batch.x,
                 batch.edge_index,
                 batch.edge_attr,
                 batch.batch
             )
+
             fold_probabilities.extend(
                 torch.softmax(output, dim=1)[:, 1].cpu().numpy()
             )
+
             fold_predictions.extend(
                 output.argmax(dim=1).cpu().numpy()
             )
@@ -119,22 +157,47 @@ for fold, (train_idx, test_idx) in enumerate(
     predictions[test_idx] = fold_predictions
     probabilities[test_idx] = fold_probabilities
 
+
 print("\n========== GCN OUT-OF-FOLD RESULTS ==========")
+
 print("Accuracy:", round(accuracy_score(labels, predictions), 4))
-print("Precision:", round(precision_score(labels, predictions, zero_division=0), 4))
-print("Recall:", round(recall_score(labels, predictions, zero_division=0), 4))
-print("F1-score:", round(f1_score(labels, predictions, zero_division=0), 4))
-print("ROC-AUC:", round(roc_auc_score(labels, probabilities), 4))
+
+print("Precision:", round(
+    precision_score(labels, predictions, zero_division=0), 4
+))
+
+print("Recall:", round(
+    recall_score(labels, predictions, zero_division=0), 4
+))
+
+print("F1-score:", round(
+    f1_score(labels, predictions, zero_division=0), 4
+))
+
+print("ROC-AUC:", round(
+    roc_auc_score(labels, probabilities), 4
+))
+
 print("\nConfusion Matrix:")
-print(confusion_matrix(labels, predictions, labels=[0, 1]))
+
+print(confusion_matrix(
+    labels,
+    predictions,
+    labels=[0, 1]
+))
+
 print("\nClassification Report:")
+
 print(classification_report(
     labels,
     predictions,
+    labels=[0, 1],
     target_names=["Control", "ADHD"],
     zero_division=0
 ))
 
-np.save("results/gcn_shared_predictions.npy", predictions)
-np.save("results/gcn_shared_probabilities.npy", probabilities)
+
+np.save(results_dir / "gcn_shared_predictions.npy", predictions)
+np.save(results_dir / "gcn_shared_probabilities.npy", probabilities)
+
 print("\nGCN predictions and probabilities saved successfully.")
