@@ -1,8 +1,11 @@
+
 # Python
 __pycache__/
 *.py[cod]
 *.pyd
 .Python
+
+# Virtual environments
 .venv/
 venv/
 env/
@@ -13,14 +16,22 @@ env/
 .DS_Store
 Thumbs.db
 
-# Raw participant-level dataset files (do not publish)
+# Raw participant-level dataset files
 data/ADHD/
 data/Control/
 *.mat
 
-# Subject-level and intermediate arrays / graph objects
+# Intermediate datasets and graph objects
 results/*.npy
 results/*.pt
 
 # Local training artifacts
 *.log
+*.tmp
+
+# Model checkpoints
+*.pth
+*.ckpt
+
+# Jupyter
+.ipynb_checkpoints/
