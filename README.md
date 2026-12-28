@@ -147,24 +147,24 @@ These results are experimental and should be interpreted in the context of the d
 **Project Structure**
 
     EEG-ADHD-Classification-GCN/
-    │
-    ├── data/
-    │   └── README.md
-    │
-    ├── results/
-    │
-    ├── src/
-    │   ├── inspect_data.py
-    │   ├── prepare_dataset.py
-    │   ├── train_gnn.py
-    │   ├── model_gnn.py
-    │   ├── model_gnn_fold_metrics.py
-    │   ├── plot_gcn_results.py
-    │   └── plot_gcn_fold_performance.py
-    │
-    ├── .gitignore
-    ├── requirements.txt
-    └── README.md
+│
+├── data/
+│   └── README.md
+│
+├── results/
+│
+├── src/
+│   ├── inspect_data.py
+│   ├── prepare_dataset.py
+│   ├── train_gnn.py
+│   ├── model_gnn.py
+│   ├── model_gnn_fold_metrics.py
+│   ├── plot_gcn_results.py
+│   └── plot_gnn_results.py
+│
+├── .gitignore
+├── requirements.txt
+└── README.md
 
 **Requirements**
 
