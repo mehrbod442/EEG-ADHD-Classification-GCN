@@ -1,19 +1,21 @@
 # EEG-Based ADHD Classification Using Graph Convolutional Networks (GCN)
 
-A graph-based deep-learning project for classifying ADHD and Control participants using EEG functional connectivity matrices calculated with the weighted Phase Lag Index (wPLI).
+A graph-based deep learning project for classifying children with ADHD and healthy controls using EEG functional connectivity matrices calculated with the weighted Phase Lag Index (wPLI).
 
-This project investigates the use of Graph Convolutional Networks (GCNs) for distinguishing ADHD participants from healthy controls based on EEG connectivity information.
+This project investigates the application of Graph Convolutional Networks (GCNs) to EEG-based ADHD classification by representing each participant's functional connectivity matrix as a weighted graph.
 
 ## Project Overview
 
-The main objective of this project is to develop a graph-based classification pipeline using wPLI connectivity matrices.
+The main objective is to develop and evaluate a graph-based classification pipeline using EEG connectivity information.
 
-Each participant is represented as a graph:
+Each participant is represented as an individual graph:
 
 - Nodes represent EEG channels.
 - Edges represent functional connectivity between EEG channels.
 - Edge weights represent wPLI values.
-- Node features are derived from the corresponding rows of the connectivity matrix.
+- Node features are derived from the rows of the corresponding connectivity matrix.
+
+The graph representation is processed by a two-layer GCN to classify each participant as ADHD or Control.
 
 ### Dataset Summary
 
@@ -22,15 +24,17 @@ Each participant is represented as a graph:
 | Total participants | 121 |
 | ADHD participants | 61 |
 | Control participants | 60 |
+| Age range | 7–12 years |
 | EEG channels | 19 |
+| Sampling frequency | 128 Hz |
 | Connectivity measure | wPLI |
-| Frequency range | 1–45 Hz |
-| Undirected connections | 171 |
-| Directed edge entries | 342 |
+| Frequency range used in this project | 1–45 Hz |
+| Undirected connections per graph | 171 |
+| Directed edge entries per graph | 342 |
+
+The frequency range above describes the connectivity matrices used in this project. The original detailed wPLI computation procedure has not been independently verified.
 
 ## Dataset
-
-The dataset contains EEG connectivity matrices for ADHD and Control participants.
 
 The original dataset is attributed to:
 
@@ -39,13 +43,25 @@ The original dataset is attributed to:
 - Mehdi Samavati
 - Mohammad Reza Mohammadi
 
-Dataset title: EEG data for ADHD / Control children
+**Dataset title:** EEG data for ADHD / Control children
 
-Original source: IEEE DataPort
+**Original source:** IEEE DataPort
 
-DOI: [10.21227/RZFH-ZN36](https://doi.org/10.21227/RZFH-ZN36)
+**DOI:** [10.21227/RZFH-ZN36](https://doi.org/10.21227/RZFH-ZN36)
 
-The public repository does not include participant-level EEG recordings or individual connectivity matrices. Please obtain the data from the original source and follow its access and usage conditions.
+According to the dataset description, the ADHD group consists of children diagnosed by an experienced psychiatrist according to DSM-IV criteria. The description also reports that ADHD participants had taken Ritalin for up to six months.
+
+The EEG recordings were acquired using the international 10–20 electrode placement system with 19 channels.
+
+The reported electrode names are:
+
+Fz, Cz, Pz, C3, T3, C4, T4, Fp1, Fp2, F3, F4, F7, F8, P3, P4, T5, T6, O1, O2.
+
+The recordings used A1 and A2 as reference electrodes and were collected during a visual attention task.
+
+This project uses the participant-level wPLI connectivity matrices rather than raw EEG recordings.
+
+The repository does not redistribute the original participant-level data. Users should obtain the dataset from its original source and follow its access and usage conditions.
 
 ## Data Representation
 
@@ -53,39 +69,94 @@ Each participant is represented by a 19 × 19 wPLI connectivity matrix.
 
 The matrices are symmetric, and their diagonal values are set to zero during dataset preparation.
 
-The resulting dataset contains:
+The prepared dataset contains:
 
-- X: Connectivity matrices with shape (121, 19, 19).
-- y: Class labels with shape (121,).
+- `X`: Connectivity matrices with shape `(121, 19, 19)`.
+- `y`: Class labels with shape `(121,)`.
 
 Class labels:
 
 - ADHD = 1
 - Control = 0
 
-The reported wPLI values range approximately from 0.0810 to 0.5676.
+The observed non-diagonal wPLI values in the prepared dataset range approximately from 0.0810 to 0.5676.
 
-The connectivity matrices represent functional connectivity rather than causal relationships between brain regions.
+wPLI measures functional connectivity and does not establish causal relationships between brain regions.
+
+## Channel Information
+
+The project includes `src/channel_info.py`, which stores the 19 electrode names in the order reported in the dataset documentation.
+
+This file serves as reference metadata and is not currently used as an input to the GCN model.
+
+The correspondence between the documented channel order and the actual row and column order of the supplied wPLI matrices has not been independently verified. Therefore, channel-specific interpretations should be made cautiously until this correspondence is confirmed.
 
 ## Graph Construction
 
-Each connectivity matrix is converted into a graph using PyTorch Geometric.
+Each participant's connectivity matrix is converted into a weighted graph using PyTorch Geometric.
 
-Graph properties:
+### Graph Structure
 
-- 19 nodes per graph.
+Each graph contains:
+
+- 19 nodes, corresponding to the 19 EEG channels.
 - 171 unique undirected connections.
-- 342 directed edge entries.
-- 19 node features per node.
-- wPLI values are used as edge weights.
+- 342 directed edge entries, representing both directions of each connection.
+- 19 features per node.
+- wPLI values as edge weights.
 
-The node feature matrix is derived from the original connectivity matrix. Therefore, connectivity information is represented in both node features and edge weights.
+The number of unique undirected connections in a fully connected graph without self-connections is:
+
+\[
+E = \frac{N(N-1)}{2}
+= \frac{19 \times 18}{2}
+= 171
+\]
+
+Each undirected connection is represented by two directed entries:
+
+\[
+E_{\text{directed}} = 2 \times 171 = 342
+\]
+
+### Node Features
+
+The node feature matrix is derived directly from the original wPLI connectivity matrix.
+
+Each row of the connectivity matrix represents the feature vector of one EEG channel.
+
+Therefore, the node feature matrix has the shape:
+
+\[
+X_{\text{node}} \in \mathbb{R}^{19 \times 19}
+\]
+
+Each node has 19 features representing its connectivity values with all 19 channels.
+
+### Edge Weights
+
+The non-diagonal wPLI values are used as edge weights.
+
+The `edge_index` attribute stores the graph connectivity, while `edge_attr` stores the corresponding wPLI weights.
+
+During model training, these edge weights are passed to the GCN layers through the `edge_weight` argument.
+
+The graph construction stores 342 directed edge entries without explicit self-connections. The GCN layers use PyTorch Geometric's default normalization and self-loop behavior.
+
+### Connectivity Representation
+
+The same wPLI information is represented in two ways:
+
+1. As node features derived from the rows of the connectivity matrix.
+2. As edge weights representing the functional connectivity between nodes.
+
+This design allows the model to process connectivity information through both node features and weighted message passing. However, the effect of this dual representation requires further investigation through ablation experiments.
 
 ## GCN Architecture
 
-The classification model consists of two graph convolutional layers followed by global mean pooling and a fully connected classification layer.
+The classification model consists of two graph convolutional layers, followed by global mean pooling and a fully connected classification layer.
 
-Architecture:
+### Architecture
 
 1. First GCN layer: 19 → 16
 2. ReLU activation
@@ -94,13 +165,19 @@ Architecture:
 5. Global Mean Pooling
 6. Fully connected layer: 16 → 2
 
-The model uses edge weights during graph convolution.
+Both GCN layers receive the wPLI edge weights during graph convolution.
+
+Global mean pooling aggregates the node representations into a single graph-level representation.
+
+The final linear layer produces two output scores corresponding to the Control and ADHD classes.
 
 ## Training Configuration
 
 | Parameter | Value |
 |---|---|
 | Model | Graph Convolutional Network |
+| GCN layers | 2 |
+| Hidden channels | 16 |
 | Optimizer | Adam |
 | Learning rate | 0.005 |
 | Weight decay | 0.001 |
@@ -112,11 +189,17 @@ The model uses edge weights during graph convolution.
 
 A 5-fold Stratified Cross-Validation strategy is used to evaluate the model.
 
-Each fold uses a newly initialized model. Predictions from the held-out folds are combined to obtain out-of-fold (OOF) predictions for all participants.
+Each fold uses a newly initialized model and a separate training process.
+
+The class distribution is preserved approximately across folds using stratified splitting.
+
+Predictions from all held-out folds are combined to obtain out-of-fold (OOF) predictions for all 121 participants.
+
+No separate validation set or validation-based early stopping is used in the current implementation.
 
 ## Model Evaluation
 
-The model is evaluated using the following metrics:
+The model is evaluated using:
 
 - Accuracy
 - Precision
@@ -125,9 +208,11 @@ The model is evaluated using the following metrics:
 - ROC-AUC
 - Confusion Matrix
 
+ADHD is treated as the positive class (label 1).
+
 ### Combined Out-of-Fold Results
 
-The predictions from all five held-out folds are combined to calculate the overall out-of-fold (OOF) performance across all 121 participants.
+The predictions from all five held-out folds are combined to calculate the overall out-of-fold performance across all 121 participants.
 
 | Metric | Score |
 |---|---:|
@@ -156,9 +241,9 @@ The following table reports the mean and standard deviation of the evaluation me
 | F1-score | 0.6789 ± 0.0728 |
 | ROC-AUC | 0.7268 ± 0.1120 |
 
-The OOF metrics and fold-level averages are calculated using different aggregation methods and should be interpreted separately.
+The overall OOF metrics and fold-level averages are calculated using different aggregation methods and should be interpreted separately.
 
-These results are experimental and should be interpreted in the context of the dataset size and evaluation strategy.
+These results represent an initial experimental evaluation and should be interpreted in the context of the dataset size and evaluation strategy.
 
 ## Project Structure
 
@@ -169,8 +254,13 @@ EEG-ADHD-Classification-GCN/
 │   └── README.md
 │
 ├── results/
+│   ├── gcn_confusion_matrix.png
+│   ├── gcn_fold_metrics.csv
+│   ├── gcn_fold_performance.png
+│   └── gcn_roc_curve.png
 │
 ├── src/
+│   ├── channel_info.py
 │   ├── inspect_data.py
 │   ├── prepare_dataset.py
 │   ├── train_gnn.py
@@ -202,7 +292,9 @@ Install the required packages:
 pip install -r requirements.txt
 ```
 
-PyTorch and PyTorch Geometric installation commands may depend on the operating system and the installed Python and PyTorch versions. Please follow the official installation instructions when necessary.
+PyTorch is not pinned in `requirements.txt` because its installation depends on the operating system and hardware configuration.
+
+Install a compatible PyTorch version first, then install PyTorch Geometric and the remaining project dependencies according to their official installation instructions.
 
 ## Reproducing the Results
 
@@ -223,48 +315,74 @@ data/
 
 The filenames above are illustrative.
 
-Run the scripts from the project root directory in the following order:
+Run all scripts from the project root directory in the following order.
 
-1. Inspect the dataset:
+### 1. Inspect the dataset
 
-   ```bash
-   python src/inspect_data.py
-   ```
+```bash
+python src/inspect_data.py
+```
 
-2. Prepare the dataset:
+This script checks the structure and validity of the input MAT files.
 
-   ```bash
-   python src/prepare_dataset.py
-   ```
+### 2. Prepare the dataset
 
-3. Construct graph representations:
+```bash
+python src/prepare_dataset.py
+```
 
-   ```bash
-   python src/train_gnn.py
-   ```
+This script loads the connectivity matrices, assigns class labels, and generates the prepared arrays:
 
-4. Train and evaluate the GCN model using 5-fold stratified cross-validation:
+- `results/X.npy`
+- `results/y.npy`
 
-   ```bash
-   python src/model_gnn.py
-   ```
+### 3. Construct graph representations
 
-   This script generates the overall out-of-fold predictions and fold-level evaluation metrics in a single training run.
+```bash
+python src/train_gnn.py
+```
 
-5. Generate all GCN evaluation plots, including fold-level performance, confusion matrix, and ROC curve:
+This script converts each participant's connectivity matrix into a PyTorch Geometric graph and saves the graph objects in:
 
-   ```bash
-   python src/plot_gnn_results.py
-   ```
+- `results/eeg_graphs.pt`
 
-Generated datasets, graph objects, evaluation results, and figures are saved in the results directory.
+### 4. Train and evaluate the GCN model
+
+```bash
+python src/model_gnn.py
+```
+
+This script trains and evaluates the GCN using 5-fold stratified cross-validation.
+
+It generates:
+
+- Out-of-fold predictions.
+- Out-of-fold probabilities.
+- Fold-level evaluation metrics.
+- Overall evaluation metrics.
+
+The generated files include:
+
+- `results/gnn_predictions.npy`
+- `results/gnn_probabilities.npy`
+- `results/gcn_fold_metrics.csv`
+
+### 5. Generate evaluation plots
+
+```bash
+python src/plot_gnn_results.py
+```
+
+This script generates the main evaluation visualizations, including fold-level performance, confusion matrix, and ROC curve.
+
+Generated datasets, graph objects, evaluation results, and figures are saved in the `results` directory.
 
 ### Optional Scripts
 
 The repository also includes two additional scripts for supplementary analysis:
 
 - `model_gnn_fold_metrics.py`: An alternative script for independently calculating fold-level evaluation metrics. It performs a separate model evaluation run and may produce different results because model training is repeated. It is not required for reproducing the reported final results.
-- `plot_gcn_results.py`: An additional plotting script retained for supplementary visualization purposes. The main visualization workflow uses `plot_gnn_results.py`.
+- `plot_gcn_results.py`: An additional plotting script retained for supplementary visualization. The main visualization workflow uses `plot_gnn_results.py`.
 
 For consistency, use the results generated by `model_gnn.py` and the corresponding visualizations generated by `plot_gnn_results.py` when referring to the reported evaluation metrics.
 
@@ -280,9 +398,11 @@ This project has several limitations:
 - wPLI measures functional connectivity and does not establish causal relationships.
 - Connectivity information is represented in both node features and edge weights, which may influence how the GCN processes the input data.
 - The original raw EEG preprocessing and wPLI calculation pipeline was not available as part of this project.
-- Detailed electrode labels and some acquisition metadata require confirmation from the original dataset documentation.
+- The exact procedures used to calculate the supplied wPLI matrices, including preprocessing and frequency-specific settings, have not been independently verified.
+- The documented electrode order has not yet been independently confirmed against the row and column order of the supplied connectivity matrices.
+- The current evaluation does not include independent external validation or systematic hyperparameter optimization.
 
-The sampling frequency of 128 Hz is reported as cohort-level metadata and is not inferred from the wPLI matrices themselves.
+The sampling frequency of 128 Hz is reported in the original dataset description and is not inferred from the wPLI matrices themselves.
 
 ## Future Work
 
@@ -290,16 +410,23 @@ Potential directions for further development include:
 
 - Comparing different GNN architectures.
 - Investigating alternative node feature representations.
+- Performing ablation experiments to evaluate the contribution of node features and edge weights separately.
 - Evaluating different functional connectivity measures.
 - Applying feature selection and dimensionality reduction.
-- Performing hyperparameter optimization.
+- Performing systematic hyperparameter optimization.
+- Introducing validation-based model selection and early stopping.
 - Exploring explainable AI methods for graph-based EEG analysis.
 - Evaluating the models on independent datasets.
-- Investigating alternative graph representations to assess the effect of using connectivity information in both node features and edge weights.
+- Investigating alternative graph representations for EEG functional connectivity.
 
 ## Acknowledgment
 
-The original EEG dataset is credited to Ali Motie Nasrabadi, Armin Allahverdy, Mehdi Samavati, and Mohammad Reza Mohammadi.
+The original EEG dataset is credited to:
+
+- Ali Motie Nasrabadi
+- Armin Allahverdy
+- Mehdi Samavati
+- Mohammad Reza Mohammadi
 
 Dataset: [EEG data for ADHD / Control children](https://doi.org/10.21227/RZFH-ZN36)
 
