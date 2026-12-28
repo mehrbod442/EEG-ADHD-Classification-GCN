@@ -31,10 +31,12 @@ for group_name, folder in groups.items():
 
     for file in files:
 
+        relative_path = file.relative_to(data_dir)
+
         try:
             data = sio.loadmat(file)
         except Exception as error:
-            problems.append((file.name, f"Could not read file: {error}"))
+            problems.append((relative_path, f"Could not read file: {error}"))
             continue
 
         keys = [
@@ -43,36 +45,40 @@ for group_name, folder in groups.items():
         ]
 
         if len(keys) != 1:
-            problems.append((file.name, "Variable problem"))
+            problems.append((relative_path, "Variable problem"))
             continue
 
         matrix = data[keys[0]]
 
         if matrix.shape != (19, 19):
-            problems.append((file.name, "Wrong matrix shape"))
+            problems.append((relative_path, "Wrong matrix shape"))
             continue
 
         if not np.issubdtype(matrix.dtype, np.number):
-            problems.append((file.name, "Matrix is not numeric"))
+            problems.append((relative_path, "Matrix is not numeric"))
+            continue
+
+        if not np.isrealobj(matrix):
+            problems.append((relative_path, "Matrix contains complex values"))
             continue
 
         mask = ~np.eye(19, dtype=bool)
         diagonal = np.diag(matrix)
 
         if not np.isnan(diagonal).all():
-            problems.append((file.name, "Diagonal is not all NaN"))
+            problems.append((relative_path, "Diagonal is not all NaN"))
             continue
 
         if not np.isfinite(matrix[mask]).all():
-            problems.append((file.name, "Invalid off-diagonal values"))
+            problems.append((relative_path, "Invalid off-diagonal values"))
             continue
 
         if not np.allclose(matrix, matrix.T, equal_nan=True):
-            problems.append((file.name, "Matrix is not symmetric"))
+            problems.append((relative_path, "Matrix is not symmetric"))
             continue
 
         if np.any(matrix[mask] < 0) or np.any(matrix[mask] > 1):
-            problems.append((file.name, "wPLI values are outside [0, 1]"))
+            problems.append((relative_path, "wPLI values are outside [0, 1]"))
             continue
 
         checked_files += 1
