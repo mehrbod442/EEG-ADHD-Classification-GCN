@@ -1,6 +1,7 @@
 
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
@@ -34,6 +35,12 @@ if df.empty:
 
 df = df.sort_values("Fold")
 
+if not np.isfinite(df["Fold"]).all():
+    raise ValueError("Invalid fold values.")
+
+if df["Fold"].tolist() != [1, 2, 3, 4, 5]:
+    raise ValueError("Expected exactly 5 folds.")
+
 metrics = [
     "Accuracy",
     "Precision",
@@ -41,6 +48,20 @@ metrics = [
     "F1",
     "ROC-AUC"
 ]
+
+for metric in metrics:
+
+    df[metric] = pd.to_numeric(
+        df[metric],
+        errors="coerce"
+    )
+
+    if not np.isfinite(df[metric]).all():
+        raise ValueError(f"Invalid values in {metric}.")
+
+    if not df[metric].between(0, 1).all():
+        raise ValueError(f"{metric} values must be between 0 and 1.")
+
 
 plt.figure(figsize=(10, 6))
 
