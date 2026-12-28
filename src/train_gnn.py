@@ -1,19 +1,47 @@
 
 from pathlib import Path
+
 import numpy as np
 import torch
 from torch_geometric.data import Data
 
-X = np.load("results/X.npy")
-y = np.load("results/y.npy")
+
+results_dir = Path("results")
+
+x_path = results_dir / "X.npy"
+y_path = results_dir / "y.npy"
+
+if not x_path.exists() or not y_path.exists():
+    raise FileNotFoundError("X.npy or y.npy not found in results folder.")
+
+X = np.load(x_path)
+y = np.load(y_path)
+
+if X.ndim != 3 or X.shape[1:] != (19, 19):
+    raise ValueError("X must have shape (samples, 19, 19).")
+
+if y.ndim != 1 or len(X) != len(y):
+    raise ValueError("Invalid labels shape or sample count.")
+
+if len(X) == 0:
+    raise ValueError("No samples found.")
+
+if not np.isin(y, [0, 1]).all():
+    raise ValueError("Labels must contain only 0 and 1.")
 
 graphs = []
+
+row, col = np.triu_indices(19, k=1)
 
 for i in range(len(X)):
 
     adjacency = X[i]
 
-    row, col = np.triu_indices(19, k=1)
+    if not np.isfinite(adjacency).all():
+        raise ValueError(f"Invalid values in sample {i}.")
+
+    if not np.allclose(adjacency, adjacency.T):
+        raise ValueError(f"Matrix is not symmetric in sample {i}.")
 
     weights = adjacency[row, col]
 
@@ -35,8 +63,8 @@ for i in range(len(X)):
 
     graphs.append(graph)
 
+
 print("Graph construction completed")
-print("----------------------------")
 print("Number of graphs:", len(graphs))
 print("Nodes in first graph:", graphs[0].num_nodes)
 print("Edges in first graph:", graphs[0].num_edges)
@@ -44,7 +72,7 @@ print("Node feature shape:", graphs[0].x.shape)
 print("Edge weight shape:", graphs[0].edge_attr.shape)
 print("First graph label:", graphs[0].y.item())
 
-Path("results").mkdir(exist_ok=True)
-torch.save(graphs, "results/eeg_graphs.pt")
+results_dir.mkdir(exist_ok=True)
+torch.save(graphs, results_dir / "eeg_graphs.pt")
 
 print("\nGraphs saved successfully.")
