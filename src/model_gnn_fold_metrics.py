@@ -1,4 +1,6 @@
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import torch
@@ -18,13 +20,35 @@ from sklearn.metrics import (
     confusion_matrix
 )
 
+
+results_dir = Path("results")
+graph_path = results_dir / "eeg_graphs.pt"
+
+if not graph_path.exists():
+    raise FileNotFoundError("eeg_graphs.pt not found. Run train_gnn.py first.")
+
 graphs = torch.load(
-    "results/eeg_graphs.pt",
+    graph_path,
     map_location="cpu",
     weights_only=False
 )
 
+if len(graphs) == 0:
+    raise ValueError("No graphs found.")
+
 labels = np.array([graph.y.item() for graph in graphs])
+
+if len(np.unique(labels)) != 2:
+    raise ValueError("The dataset must contain two classes.")
+
+if np.min(np.bincount(labels)) < 5:
+    raise ValueError("Each class must contain at least 5 samples.")
+
+if not all(graph.x.shape == (19, 19) for graph in graphs):
+    raise ValueError("Invalid node feature dimensions.")
+
+if not all(graph.edge_index.shape == (2, 342) for graph in graphs):
+    raise ValueError("Invalid edge index dimensions.")
 
 
 class EEG_GCN(torch.nn.Module):
@@ -147,26 +171,31 @@ for fold, (train_idx, test_idx) in enumerate(
             )
 
     accuracy = accuracy_score(
-        fold_true_labels, fold_predictions
+        fold_true_labels,
+        fold_predictions
     )
 
     precision = precision_score(
-        fold_true_labels, fold_predictions,
+        fold_true_labels,
+        fold_predictions,
         zero_division=0
     )
 
     recall = recall_score(
-        fold_true_labels, fold_predictions,
+        fold_true_labels,
+        fold_predictions,
         zero_division=0
     )
 
     f1 = f1_score(
-        fold_true_labels, fold_predictions,
+        fold_true_labels,
+        fold_predictions,
         zero_division=0
     )
 
     auc = roc_auc_score(
-        fold_true_labels, fold_probabilities
+        fold_true_labels,
+        fold_probabilities
     )
 
     tn, fp, fn, tp = confusion_matrix(
@@ -197,14 +226,15 @@ for fold, (train_idx, test_idx) in enumerate(
 
 df = pd.DataFrame(fold_results)
 
+results_dir.mkdir(exist_ok=True)
+
 df.to_csv(
-    "results/gcn_fold_metrics.csv",
+    results_dir / "gcn_fold_metrics.csv",
     index=False
 )
 
 print("\n========== Fold Results ==========")
 print(df.to_string(index=False))
-
 
 print("\n========== Mean ± Std ==========")
 
