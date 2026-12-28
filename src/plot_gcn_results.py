@@ -36,6 +36,12 @@ if not (len(labels) == len(predictions) == len(probabilities)):
 if len(labels) == 0:
     raise ValueError("No samples found.")
 
+if not np.isin(labels, [0, 1]).all():
+    raise ValueError("Labels must contain only 0 and 1.")
+
+if not np.isin(predictions, [0, 1]).all():
+    raise ValueError("Predictions must contain only 0 and 1.")
+
 if not np.isfinite(probabilities).all():
     raise ValueError("Invalid probability values.")
 
