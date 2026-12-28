@@ -15,7 +15,7 @@ Each participant is represented as a graph:
 - Edge weights represent wPLI values.
 - Node features are derived from the corresponding rows of the connectivity matrix.
 
-Dataset summary:
+### Dataset Summary
 
 | Property | Value |
 |---|---|
@@ -39,11 +39,11 @@ The original dataset is attributed to:
 - Mehdi Samavati
 - Mohammad Reza Mohammadi
 
-Dataset title: EEG data for ADHD / Control children
+**Dataset title:** EEG data for ADHD / Control children
 
-Original source: IEEE DataPort
+**Original source:** IEEE DataPort
 
-DOI: [10.21227/RZFH-ZN36](https://doi.org/10.21227/RZFH-ZN36)
+**DOI:** [10.21227/RZFH-ZN36](https://doi.org/10.21227/RZFH-ZN36)
 
 The public repository does not include participant-level EEG recordings or individual connectivity matrices. Please obtain the data from the original source and follow its access and usage conditions.
 
@@ -55,8 +55,8 @@ The matrices are symmetric, and their diagonal values are set to zero during dat
 
 The resulting dataset contains:
 
-- X: Connectivity matrices with shape (121, 19, 19).
-- y: Class labels with shape (121,).
+- `X`: Connectivity matrices with shape `(121, 19, 19)`.
+- `y`: Class labels with shape `(121,)`.
 
 Class labels:
 
@@ -137,7 +137,7 @@ The predictions from all five held-out folds are combined to calculate the overa
 | F1-score | 0.6812 |
 | ROC-AUC | 0.6751 |
 
-Confusion Matrix:
+**Confusion Matrix**
 
 | | Predicted Control | Predicted ADHD |
 |---|---:|---:|
@@ -225,49 +225,49 @@ The filenames above are illustrative.
 
 Run the scripts from the project root directory in the following order:
 
-1. Inspect the dataset:
+**1. Inspect the dataset**
 
-   ```bash
-   python src/inspect_data.py
-   ```
+```bash
+python src/inspect_data.py
+```
 
-2. Prepare the dataset:
+**2. Prepare the dataset**
 
-   ```bash
-   python src/prepare_dataset.py
-   ```
+```bash
+python src/prepare_dataset.py
+```
 
-3. Construct graph representations:
+**3. Construct graph representations**
 
-   ```bash
-   python src/train_gnn.py
-   ```
+```bash
+python src/train_gnn.py
+```
 
-4. Train and evaluate the GCN model using out-of-fold predictions:
+**4. Train and evaluate the GCN model using out-of-fold predictions**
 
-   ```bash
-   python src/model_gnn.py
-   ```
+```bash
+python src/model_gnn.py
+```
 
-5. Calculate fold-level evaluation metrics:
+**5. Calculate fold-level evaluation metrics**
 
-   ```bash
-   python src/model_gnn_fold_metrics.py
-   ```
+```bash
+python src/model_gnn_fold_metrics.py
+```
 
-6. Generate the confusion matrix and ROC curve:
+**6. Generate the confusion matrix and ROC curve**
 
-   ```bash
-   python src/plot_gcn_results.py
-   ```
+```bash
+python src/plot_gcn_results.py
+```
 
-7. Generate the fold-level performance plot:
+**7. Generate the fold-level performance plot**
 
-   ```bash
-   python src/plot_gnn_results.py
-   ```
+```bash
+python src/plot_gnn_results.py
+```
 
-Generated datasets, graph objects, evaluation results, and figures are saved in the results directory.
+Generated datasets, graph objects, evaluation results, and figures are saved in the `results` directory.
 
 ## Limitations
 
